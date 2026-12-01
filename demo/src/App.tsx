@@ -148,6 +148,23 @@ export default function App() {
             </button>
           </div>
         </nav>
+        <div className="border-t border-slate-200 p-3">
+          <a
+            href="https://mcprush.com/to/awesome-agent-patterns-mcp?ref=badge"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="block overflow-hidden rounded-lg ring-1 ring-slate-200 transition hover:ring-slate-400"
+          >
+            <img
+              src="https://mcprush.com/badge/awesome-agent-patterns-mcp/card.svg"
+              alt="awesome-agent-patterns MCP server"
+              width={380}
+              height={200}
+              loading="lazy"
+              className="block h-auto w-full"
+            />
+          </a>
+        </div>
       </aside>
 
       <main className="flex-1 overflow-y-auto">

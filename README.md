@@ -3,6 +3,7 @@
 [![CI](https://github.com/xShiroeNguyenx/awesome-agent-patterns/actions/workflows/ci.yml/badge.svg)](https://github.com/xShiroeNguyenx/awesome-agent-patterns/actions/workflows/ci.yml)
 [![npm](https://img.shields.io/npm/v/@shiroe_nguyen/awesome-agent-patterns-mcp.svg)](https://www.npmjs.com/package/@shiroe_nguyen/awesome-agent-patterns-mcp)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![mcprush](https://img.shields.io/endpoint?url=https%3A%2F%2Fmcprush.com%2Fbadge%2Fawesome-agent-patterns-mcp%2Fshields.json)](https://mcprush.com/to/awesome-agent-patterns-mcp?ref=badge)
 
 > A UI/UX **pattern knowledge base for AI coding agents**, served over **MCP**.
 >
@@ -11,6 +12,8 @@
 > empty-state), and assembles the page from them.
 
 🎨 **Live demo gallery:** https://xshiroenguyenx.github.io/awesome-agent-patterns/ (after first Pages deploy)
+
+<a href="https://mcprush.com/to/awesome-agent-patterns-mcp?ref=badge"><img width="380" height="200" src="https://mcprush.com/badge/awesome-agent-patterns-mcp/card.svg" alt="awesome-agent-patterns MCP server" /></a>
 
 ---
 
