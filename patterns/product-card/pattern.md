@@ -5,7 +5,7 @@ category: commerce
 when_to_use: Present a single product in a grid or list with image, price and a primary action.
 tags: [product, card, ecommerce, price, add-to-cart, grid]
 composes: []
-related: [checkout, table, empty-state]
+related: [checkout, table, empty-state, badge]
 states: [default, on-sale, out-of-stock, loading]
 a11y: [img-alt, price-semantics, button-label]
 stack: react-ts-tailwind

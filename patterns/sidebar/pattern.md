@@ -5,7 +5,7 @@ category: navigation
 when_to_use: Offer persistent section navigation for an app shell, collapsible on smaller screens.
 tags: [sidebar, side-nav, drawer, navigation, menu]
 composes: []
-related: [header, dashboard]
+related: [header, dashboard, drawer, tabs]
 states: [expanded, collapsed, mobile-drawer]
 a11y: [nav-landmark, current-page, collapse-button-label, focus-management]
 stack: react-ts-tailwind

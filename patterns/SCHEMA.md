@@ -21,7 +21,11 @@ stack: react-ts-tailwind        # always this value for now
 
 ## Categories
 
-`primitive` · `feedback` · `data-display` · `navigation` · `page` · `auth` · `commerce`
+`primitive` · `feedback` · `data-display` · `form` · `navigation` · `page` · `auth` · `commerce`
+
+The list is enforced: it lives in `CATEGORIES` in `mcp-server/src/schema.ts`. A pattern with a
+missing or unknown category (or any other invalid field) is **not** defaulted — `check:integrity`
+fails naming the file and field, and a running server skips that pattern and logs why.
 
 ## Markdown body — required sections (in this order)
 
@@ -43,9 +47,15 @@ stack: react-ts-tailwind        # always this value for now
 - Use **only** React + Tailwind utility classes. No external UI libraries, no required context,
   no network calls. TypeScript, no `any`.
 - The file doubles as the copy-paste reference shown by the `get_pattern` MCP tool.
+- Next to it sit exactly four style variants — `brutalism.tsx`, `glass.tsx`, `neon.tsx`,
+  `neumorphism.tsx` — re-skins of the same logic using the tokens in [STYLES.md](STYLES.md).
+  Any other file name in `examples/` is treated as the standard variant, so keep one only.
+  `get_pattern` returns one variant per call (`standard` unless asked otherwise).
 
 ## Integrity rules
 
-- Every id in `composes`, `related`, and any recipe's `patterns` list **must** resolve to a real
-  pattern folder. Run `npm run check:integrity` to verify (no dangling links).
-- `id` must equal the folder name.
+- Every id in `composes`, `related`, any recipe's `patterns` list, and every `[[id]]` link in a
+  pattern or recipe body **must** resolve to a real pattern folder. Run `npm run check:integrity`
+  to verify (no dangling links).
+- `id` must equal the folder name; a recipe's `task` must equal its file name without `.md`.
+- All five variants must be present for every pattern.

@@ -5,7 +5,7 @@ category: data-display
 when_to_use: Let users find items by typing a query, with debounced live results.
 tags: [search, query, find, debounce, typeahead, autocomplete]
 composes: []
-related: [filter, table, empty-state]
+related: [filter, table, empty-state, combobox, command-palette]
 states: [idle, typing, results, no-results, clearing]
 a11y: [labeled-input, role=searchbox, clear-button, results-announced]
 stack: react-ts-tailwind

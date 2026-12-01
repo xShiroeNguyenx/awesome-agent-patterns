@@ -18,15 +18,25 @@ await client.connect(transport);
 const { tools } = await client.listTools();
 console.log("tools:", tools.map((t) => t.name).join(", "));
 
+const version = client.getServerVersion()?.version;
+console.log("server version:", version);
+
 const list = await client.callTool({ name: "list_patterns", arguments: {} });
-const ids = JSON.parse(list.content[0].text).map((p) => p.id);
+// v1 returns structuredContent; v0.x returned a bare JSON array as text.
+const patterns = list.structuredContent?.patterns ?? JSON.parse(list.content[0].text);
+const ids = patterns.map((p) => p.id);
 console.log(`patterns: ${ids.length} (${ids.slice(0, 5).join(", ")} ...)`);
 
 const rec = await client.callTool({ name: "get_recipe", arguments: { task: "product-list-page" } });
 console.log("get_recipe ok:", rec.content[0].text.slice(0, 70).replace(/\n/g, " "));
 
+// The bundled-content check: a pattern's code must actually be inside the package.
+const table = await client.callTool({ name: "get_pattern", arguments: { id: "table" } });
+const hasCode = table.content[0].text.includes("```tsx");
+
 await client.close();
 
-if (ids.length !== 16) throw new Error(`expected 16 patterns from published pkg, got ${ids.length}`);
-console.log("\n✅ published package works end-to-end from npm (content bundled correctly)");
+if (ids.length < 16) throw new Error(`expected at least 16 patterns from published pkg, got ${ids.length}`);
+if (!hasCode) throw new Error("get_pattern(table) returned no reference code: content was not bundled");
+console.log(`\n✅ published package v${version} works end-to-end from npm (${ids.length} patterns, content bundled)`);
 process.exit(0);

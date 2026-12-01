@@ -5,7 +5,7 @@ category: page
 when_to_use: Manage a resource end-to-end - list, search/filter, create, edit and delete with feedback.
 tags: [crud, admin, manage, list, create, edit, delete]
 composes: [table, search, filter, pagination, modal, toast, empty-state, error-state]
-related: [loading]
+related: [loading, form, confirm-dialog, bulk-actions]
 states: [list, creating, editing, deleting, empty, error]
 a11y: [table-semantics, dialog-for-edit, confirm-destructive, status-feedback]
 stack: react-ts-tailwind

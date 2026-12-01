@@ -11,7 +11,7 @@
 > consults this server, pulls the proven patterns (table + filter + pagination + loading +
 > empty-state), and assembles the page from them.
 
-🎨 **Live demo gallery:** https://xshiroenguyenx.github.io/awesome-agent-patterns/ (after first Pages deploy)
+🎨 **Live demo gallery:** https://xshiroenguyenx.github.io/awesome-agent-patterns/
 
 <a href="https://mcprush.com/to/awesome-agent-patterns-mcp?ref=badge"><img width="380" height="200" src="https://mcprush.com/badge/awesome-agent-patterns-mcp/card.svg" alt="awesome-agent-patterns MCP server" /></a>
 
@@ -95,20 +95,46 @@ first launch.
 > `npm i -g @shiroe_nguyen/awesome-agent-patterns-mcp`, then set `"command"` to
 > `awesome-agent-patterns-mcp` with empty `"args"`.
 
+### Remote / HTTP
+
+The same binary also speaks **Streamable HTTP**, for clients that connect to a URL instead of
+spawning a process:
+
+```bash
+npx -y @shiroe_nguyen/awesome-agent-patterns-mcp --http --port 3000
+# -> http://127.0.0.1:3000/mcp   (health check: /healthz)
+```
+
+It is stateless (`POST /mcp` only) and binds to loopback unless you pass `--host 0.0.0.0`. See
+[DEVELOPMENT.md](DEVELOPMENT.md#over-http) before exposing it; `--help` lists every option.
+
 ### What your agent gets
 
-Once connected, the agent has these 5 tools:
+Once connected, the agent has these 7 read-only tools:
 
 | Tool | Input | Returns |
 |---|---|---|
-| `list_patterns` | — | lightweight index (id, title, category, when-to-use, tags) |
-| `get_pattern` | `{ id }` | full docs + React/TS/Tailwind code for one pattern (all 5 style variants) |
-| `search_patterns` | `{ query }` | ranked keyword matches |
+| `plan_ui` | `{ description, max_patterns? }` | **start here** — the pattern set for a described screen (a recipe when one fits, otherwise composed from search), plus the UI states and a11y concerns to cover and the next calls to make |
+| `search` | `{ query, kind?, category?, limit? }` | ranked matches across patterns **and** recipes, with synonyms ("popup" → modal) |
+| `list_patterns` | `{ category? }` | lightweight index (id, title, category, when-to-use, tags) |
+| `get_pattern` | `{ id, variant?, include? }` | guidance + React/TS/Tailwind code for **one** style variant (default `standard`); `include: "docs"` or `"code"` for half of it |
 | `list_recipes` | — | tasks → ordered pattern sets |
-| `get_recipe` | `{ task, inline_patterns? }` | a recipe; `inline_patterns:true` embeds every pattern's docs+code |
+| `get_recipe` | `{ task, inline?, variant? }` | a recipe; `inline: "docs"` appends each pattern's guidance, `"full"` also its code |
+| `get_style` | `{ variant? }` | the Tailwind tokens of a visual style, for restyling code you already have |
 
-**Typical agent flow:** `get_recipe("product-list-page")` → `[table, filter, pagination, loading,
-empty-state, error-state]` → `get_pattern` for each → build the page from proven patterns.
+Also exposed: resources `pattern://<id>` and `recipe://<task>`, and a `build-page` prompt.
+
+**Typical agent flow — two calls to a plan:** `plan_ui("product list page")` → recipe
+`product-list-page` with `[table, filter, pagination, loading, empty-state, error-state]`, the
+states and a11y checklist → `get_recipe(…, inline: "docs")` → `get_pattern` for each pattern it
+implements.
+
+**Responses are sized for agents.** `get_pattern` returns one variant, not five: the default
+response averages about 12 KB and the largest pattern is under 29 KB (returning every variant, as
+0.x did, would average 47 KB and reach 124 KB).
+
+**Queries are matched on English keywords.** `plan_ui` and `search` do not translate; an agent
+working in another language should describe the screen in English when calling them.
 
 ### Example prompts to try
 
@@ -117,42 +143,58 @@ recipe and patterns on its own. No need to name the tools:
 
 | You say… | The agent does… |
 |---|---|
-| *"Build a product list page with filters and pagination."* | `get_recipe("product-list-page")` → table · filter · pagination · loading · empty-state · error-state |
-| *"Scaffold a CRUD admin screen for managing users."* | `get_recipe("crud-admin-page")` |
-| *"Add a login / signup flow."* | `get_recipe("auth-flow")` |
-| *"Make a checkout flow."* | `get_recipe("checkout-flow")` |
-| *"Give me a dashboard home page."* | `get_recipe("dashboard-home")` |
-| *"Set up the app shell (header + sidebar)."* | `get_recipe("app-shell")` |
-| *"What patterns do you have for loading states?"* | `search_patterns({ query: "loading" })` |
-| *"Show me the toast pattern, all style variants."* | `get_pattern({ id: "toast" })` |
-| *"Re-skin the table in the neon style."* | `get_pattern({ id: "table" })` → use the `neon` variant |
+| *"Build a product list page with filters and pagination."* | `plan_ui` → recipe `product-list-page` → table · filter · pagination · loading · empty-state · error-state |
+| *"Scaffold an admin page to manage users."* | `plan_ui` → recipe `user-management` |
+| *"Add a settings page."* | `plan_ui` → recipe `settings-page` |
+| *"Make a multi-step signup wizard."* | `plan_ui` → recipe `multi-step-form` |
+| *"Analytics dashboard with KPI cards and charts."* | `plan_ui` → recipe `analytics-dashboard` |
+| *"Add a login form."* | `plan_ui` → composed: login · form · error-state |
+| *"What patterns do you have for loading states?"* | `search({ query: "loading" })` |
+| *"Show me the toast pattern in the glass style."* | `get_pattern({ id: "toast", variant: "glass" })` |
+| *"Re-skin this table in the neon style."* | `get_style({ variant: "neon" })` |
 
 > 💡 Tip: phrase it as the **outcome** ("a settings page with a sidebar and a form"), not the tool.
 > The agent maps your request to a recipe, then assembles the page from the returned patterns.
+
+### Upgrading from 0.x
+
+1.0 changes the tool surface. See [CHANGELOG.md](CHANGELOG.md) for the full list; in short:
+`search_patterns` is now `search`, `get_recipe`'s `inline_patterns: true` is now `inline: "full"`,
+`get_pattern` returns one variant instead of all five, and the list/search tools return an object
+(`{ count, patterns }`, `{ query, hits }`) instead of a bare array.
 
 ---
 
 ## What's inside
 
-- **16 patterns** (`patterns/<id>/`) — each is a `pattern.md` (when-to-use, states, UX do/don't,
+- **38 patterns** (`patterns/<id>/`) — each is a `pattern.md` (when-to-use, states, UX do/don't,
   a11y, anti-patterns) plus a self-contained React + TS + Tailwind reference component.
-- **5 style variants per pattern** (80 components total) — every pattern ships a `standard` look
+- **5 style variants per pattern** (190 components total) — every pattern ships a `standard` look
   plus 4 creative re-skins: **brutalism · glass · neon · neumorphism** (see
-  [patterns/STYLES.md](patterns/STYLES.md)). The demo has a variant switcher; `get_pattern` returns
-  all variants' code.
-- **6 recipes** (`recipes/<task>.md`) — curated *task → ordered pattern set* maps. This is what turns
-  "build a product list page" into the right five patterns.
-- **MCP server** (`mcp-server/`) — exposes the knowledge base to agents via 5 tools.
-- **Demo gallery** (`demo/`) — browse every pattern (live preview / code / docs) and the recipes.
+  [patterns/STYLES.md](patterns/STYLES.md)). The demo has a variant switcher; `get_pattern` takes a
+  `variant`.
+- **17 recipes** (`recipes/<task>.md`) — curated *task → ordered pattern set* maps. This is what turns
+  "build a product list page" into the right six patterns.
+- **MCP server** (`mcp-server/`) — exposes the knowledge base to agents via 7 tools, over stdio or
+  Streamable HTTP.
+- **Demo gallery** (`demo/`) — browse every pattern (live preview / code / docs) and the recipes,
+  filter them, link to any pattern + variant, and try the planner in the browser.
 
 | | Patterns |
 |---|---|
-| feedback | loading, toast, modal, empty-state, error-state |
-| data-display | table, pagination, search, filter |
-| navigation | header, sidebar |
-| commerce | product-card, checkout |
+| page | dashboard, crud, settings, profile, onboarding |
+| navigation | header, sidebar, tabs, breadcrumb, dropdown-menu, command-palette, drawer |
+| data-display | table, pagination, search, filter, stat-card, chart, infinite-scroll, bulk-actions |
+| form | form, combobox, date-picker, file-upload, stepper |
+| feedback | loading, toast, modal, empty-state, error-state, confirm-dialog, notification-center |
 | auth | login |
-| page | dashboard, crud |
+| commerce | product-card, checkout |
+| primitive | tooltip, avatar, badge |
+
+Recipes: `product-list-page` · `crud-admin-page` · `user-management` · `order-detail-page` ·
+`search-results-page` · `analytics-dashboard` · `dashboard-home` · `settings-page` ·
+`profile-page` · `multi-step-form` · `onboarding-flow` · `auth-flow` · `checkout-flow` ·
+`notifications-inbox` · `command-navigation` · `app-shell` · `mobile-app-shell`
 
 **Stack:** patterns are React + TypeScript + Tailwind CSS · MCP server is TypeScript/Node ·
 demo gallery is Vite + React + Tailwind.
@@ -164,8 +206,9 @@ demo gallery is Vite + React + Tailwind.
 Cloning, building, running the demo, adding patterns, and the CI/CD setup all live in
 **[DEVELOPMENT.md](DEVELOPMENT.md)**.
 
-See also **[PLAN.md](PLAN.md)** for the design rationale, **[CHECKLIST.md](CHECKLIST.md)** for the
-build phases, and **[DECISIONS.md](DECISIONS.md)** for autonomous build decisions.
+See also **[CHANGELOG.md](CHANGELOG.md)** for what changed in each release,
+**[PLAN.md](PLAN.md)** for the original design rationale, **[CHECKLIST.md](CHECKLIST.md)** for the
+initial build phases, and **[DECISIONS.md](DECISIONS.md)** for autonomous build decisions.
 
 ## License
 

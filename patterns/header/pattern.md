@@ -5,7 +5,7 @@ category: navigation
 when_to_use: Provide top-level app or site navigation, branding, search and account access.
 tags: [header, navbar, topbar, navigation, appbar]
 composes: []
-related: [sidebar, search]
+related: [sidebar, search, command-palette, drawer, breadcrumb, notification-center, avatar]
 states: [default, mobile-open, scrolled]
 a11y: [nav-landmark, skip-link, current-page, mobile-menu-button]
 stack: react-ts-tailwind

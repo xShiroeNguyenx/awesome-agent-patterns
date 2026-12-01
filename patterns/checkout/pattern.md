@@ -5,7 +5,7 @@ category: commerce
 when_to_use: Guide a user through reviewing the cart, entering details, and placing an order.
 tags: [checkout, cart, payment, order, ecommerce, summary]
 composes: [product-card, toast, error-state, loading]
-related: [login]
+related: [login, stepper, form]
 states: [cart, address, payment, placing, success, error]
 a11y: [step-indicator, order-summary-semantics, error-handling]
 stack: react-ts-tailwind

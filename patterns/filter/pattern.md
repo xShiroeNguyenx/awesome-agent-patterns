@@ -5,7 +5,7 @@ category: data-display
 when_to_use: Narrow a list by one or more attributes (category, status, price) with visible active filters.
 tags: [filter, facet, refine, chips, multi-select]
 composes: []
-related: [search, table, pagination, empty-state]
+related: [search, table, pagination, empty-state, combobox, date-picker]
 states: [none-active, some-active, cleared]
 a11y: [grouped-controls, removable-chips, clear-all]
 stack: react-ts-tailwind

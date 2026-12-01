@@ -5,7 +5,7 @@ category: feedback
 when_to_use: Indicate that content or an action is in progress so users aren't left guessing.
 tags: [loading, spinner, skeleton, progress, async, pending]
 composes: []
-related: [table, error-state, empty-state]
+related: [table, error-state, empty-state, infinite-scroll]
 states: [spinner, skeleton, progress, button-loading]
 a11y: [aria-busy, role=status, aria-live, reduced-motion]
 stack: react-ts-tailwind

@@ -22,10 +22,23 @@ jobs:
       - name: Install
         run: npm ci
 
+      # npm publishes whatever version package.json says; a tag that disagrees would
+      # release under the wrong number, so stop here instead.
+      - name: Tag must match package version
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          PKG="v$(node -p "require('./mcp-server/package.json').version")"
+          if [ "$TAG" != "$PKG" ]; then
+            echo "Tag $TAG does not match mcp-server/package.json version $PKG" >&2
+            exit 1
+          fi
+
       - name: Build + verify
         run: |
           npm run build
           npm run check:types
+          npm test
           npm run check:render
           npm run check:integrity
           npm run smoke

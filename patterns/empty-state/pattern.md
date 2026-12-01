@@ -5,7 +5,7 @@ category: feedback
 when_to_use: Communicate that there's nothing to show and guide the user toward a useful next action.
 tags: [empty, empty-state, zero-data, placeholder, no-results]
 composes: []
-related: [table, search, filter, error-state]
+related: [table, search, filter, error-state, onboarding]
 states: [first-use, no-results, cleared]
 a11y: [meaningful-heading, actionable-cta, decorative-icon-hidden]
 stack: react-ts-tailwind

@@ -22,8 +22,11 @@ jobs:
       - name: Build MCP server
         run: npm run build
 
-      - name: Typecheck examples
+      - name: Typecheck examples + server
         run: npm run check:types
+
+      - name: Unit tests
+        run: npm test
 
       - name: Render gate (every example mounts)
         run: npm run check:render
@@ -34,7 +37,7 @@ jobs:
       - name: Generate index artifacts
         run: npm run build:index
 
-      - name: MCP smoke (tools + flagship recipe flow)
+      - name: MCP smoke (stdio + HTTP, every tool, flagship flow)
         run: npm run smoke
 
       - name: Build demo gallery

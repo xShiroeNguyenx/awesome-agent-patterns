@@ -5,7 +5,7 @@ category: data-display
 when_to_use: Break a large result set into pages so users can navigate without loading everything.
 tags: [pagination, paging, pager, offset, cursor, pages]
 composes: []
-related: [table, filter, search]
+related: [table, filter, search, infinite-scroll]
 states: [first-page, middle, last-page, single-page]
 a11y: [nav-aria-label, aria-current=page, disabled-prev-next]
 stack: react-ts-tailwind

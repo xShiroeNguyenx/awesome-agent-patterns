@@ -5,7 +5,7 @@ category: page
 when_to_use: Give an at-a-glance overview with key metrics, summaries and recent activity.
 tags: [dashboard, overview, stats, metrics, kpi, admin]
 composes: [header, sidebar, table, empty-state]
-related: [filter]
+related: [filter, stat-card, chart]
 states: [loading, populated, empty]
 a11y: [landmark-regions, heading-hierarchy, stat-labels]
 stack: react-ts-tailwind

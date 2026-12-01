@@ -5,7 +5,7 @@ category: feedback
 when_to_use: Briefly confirm an action or surface a non-blocking message without interrupting flow.
 tags: [toast, notification, snackbar, alert, feedback]
 composes: []
-related: [modal, error-state, crud]
+related: [modal, error-state, crud, notification-center]
 states: [success, error, info, warning]
 a11y: [role=status, aria-live=polite, dismissible, auto-dismiss]
 stack: react-ts-tailwind

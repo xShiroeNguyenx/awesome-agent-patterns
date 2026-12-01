@@ -5,7 +5,7 @@ category: auth
 when_to_use: Authenticate a returning user with email/password (or SSO) and clear validation.
 tags: [login, signin, auth, form, password, validation]
 composes: []
-related: [toast, error-state, loading, modal]
+related: [toast, error-state, loading, modal, form]
 states: [idle, validating, submitting, error]
 a11y: [labeled-inputs, error-association, password-toggle, submit-disabled]
 stack: react-ts-tailwind

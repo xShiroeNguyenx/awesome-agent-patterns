@@ -1,7 +1,19 @@
+// Filesystem loading of patterns, recipes and the style guide. All parsing and validation
+// rules live in schema.ts; this file only reads files and reports what it could not load.
 import { readFileSync, readdirSync, existsSync, statSync } from "node:fs";
 import { join, resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
+import { createRequire } from "node:module";
 import matter from "gray-matter";
+import {
+  findDanglingReferences,
+  parsePatternFrontmatter,
+  parseRecipeFrontmatter,
+  variantFromFile,
+  type PatternMeta,
+  type RecipeMeta,
+  type Variant,
+} from "./schema.js";
 
 const here = dirname(fileURLToPath(import.meta.url));
 
@@ -23,26 +35,21 @@ const PATTERNS_DIR =
   ]);
 const RECIPES_DIR =
   process.env.AAP_RECIPES_DIR ??
-  firstExisting([
-    resolve(here, "..", "..", "recipes"),
-    resolve(here, "..", "content", "recipes"),
-  ]);
+  firstExisting([resolve(here, "..", "..", "recipes"), resolve(here, "..", "content", "recipes")]);
 
-export interface PatternMeta {
-  id: string;
-  title: string;
-  category: string;
-  when_to_use: string;
-  tags: string[];
-  composes: string[];
-  related: string[];
-  states: string[];
-  a11y: string[];
-  stack: string;
+export const paths = { PATTERNS_DIR, RECIPES_DIR };
+
+/** Package version, read from package.json so it can never drift from the published one. */
+export function packageVersion(): string {
+  const require = createRequire(import.meta.url);
+  const pkg = require("../package.json") as { version?: unknown };
+  if (typeof pkg.version !== "string") throw new Error("mcp-server/package.json has no version");
+  return pkg.version;
 }
 
 export interface PatternExample {
   file: string;
+  variant: Variant;
   code: string;
 }
 
@@ -51,29 +58,15 @@ export interface Pattern extends PatternMeta {
   examples: PatternExample[];
 }
 
-export interface RecipeMeta {
-  task: string;
-  title: string;
-  patterns: string[];
-  tags: string[];
-}
-
 export interface Recipe extends RecipeMeta {
   body: string;
 }
 
-function asStringArray(value: unknown): string[] {
-  if (Array.isArray(value)) return value.map((v) => String(v));
-  if (value == null || value === "") return [];
-  return [String(value)];
-}
-
-function listDirs(dir: string): string[] {
-  if (!existsSync(dir)) return [];
-  return readdirSync(dir).filter((name) => {
-    const full = join(dir, name);
-    return statSync(full).isDirectory();
-  });
+export interface Content {
+  patterns: Pattern[];
+  recipes: Recipe[];
+  /** Human-readable reasons a file was skipped or a reference is broken. Empty when healthy. */
+  problems: string[];
 }
 
 function readExamples(patternDir: string): PatternExample[] {
@@ -84,67 +77,78 @@ function readExamples(patternDir: string): PatternExample[] {
     .sort()
     .map((file) => ({
       file,
+      variant: variantFromFile(file),
       code: readFileSync(join(examplesDir, file), "utf8"),
     }));
 }
 
-let patternsCache: Pattern[] | null = null;
-let recipesCache: Recipe[] | null = null;
+/** Read and validate everything under the given directories. Invalid files are skipped and reported. */
+export function readContent(patternsDir: string, recipesDir: string): Content {
+  const problems: string[] = [];
+  const patterns: Pattern[] = [];
+  const recipes: Recipe[] = [];
+
+  if (!existsSync(patternsDir)) {
+    problems.push(`patterns directory not found: ${patternsDir}`);
+  } else {
+    for (const folder of readdirSync(patternsDir).sort()) {
+      const patternDir = join(patternsDir, folder);
+      if (!statSync(patternDir).isDirectory()) continue;
+      const mdPath = join(patternDir, "pattern.md");
+      if (!existsSync(mdPath)) {
+        problems.push(`patterns/${folder}: missing pattern.md`);
+        continue;
+      }
+      const parsed = matter(readFileSync(mdPath, "utf8"));
+      const meta = parsePatternFrontmatter(parsed.data, folder);
+      if (!meta.ok) {
+        problems.push(...meta.problems);
+        continue;
+      }
+      const examples = readExamples(patternDir);
+      if (!examples.some((e) => e.variant === "standard")) {
+        problems.push(`patterns/${folder}: no standard example component in examples/`);
+      }
+      patterns.push({ ...meta.value, body: parsed.content.trim(), examples });
+    }
+  }
+
+  if (!existsSync(recipesDir)) {
+    problems.push(`recipes directory not found: ${recipesDir}`);
+  } else {
+    for (const file of readdirSync(recipesDir).sort()) {
+      if (!file.endsWith(".md")) continue;
+      const parsed = matter(readFileSync(join(recipesDir, file), "utf8"));
+      const meta = parseRecipeFrontmatter(parsed.data, file);
+      if (!meta.ok) {
+        problems.push(...meta.problems);
+        continue;
+      }
+      recipes.push({ ...meta.value, body: parsed.content.trim() });
+    }
+  }
+
+  for (const ref of findDanglingReferences(patterns, recipes)) {
+    problems.push(`"${ref.source}".${ref.field} -> missing pattern "${ref.missing}"`);
+  }
+
+  return { patterns, recipes, problems };
+}
+
+let cache: Content | null = null;
+
+/** The server's content, loaded once per process. */
+export function loadContent(): Content {
+  cache ??= readContent(PATTERNS_DIR, RECIPES_DIR);
+  return cache;
+}
 
 export function loadPatterns(): Pattern[] {
-  if (patternsCache) return patternsCache;
-  const patterns: Pattern[] = [];
-  for (const dirName of listDirs(PATTERNS_DIR)) {
-    const patternDir = join(PATTERNS_DIR, dirName);
-    const mdPath = join(patternDir, "pattern.md");
-    if (!existsSync(mdPath)) continue;
-    const parsed = matter(readFileSync(mdPath, "utf8"));
-    const data = parsed.data as Record<string, unknown>;
-    patterns.push({
-      id: String(data.id ?? dirName),
-      title: String(data.title ?? dirName),
-      category: String(data.category ?? "uncategorized"),
-      when_to_use: String(data.when_to_use ?? ""),
-      tags: asStringArray(data.tags),
-      composes: asStringArray(data.composes),
-      related: asStringArray(data.related),
-      states: asStringArray(data.states),
-      a11y: asStringArray(data.a11y),
-      stack: String(data.stack ?? "react-ts-tailwind"),
-      body: parsed.content.trim(),
-      examples: readExamples(patternDir),
-    });
-  }
-  patterns.sort((a, b) => a.id.localeCompare(b.id));
-  patternsCache = patterns;
-  return patterns;
+  return loadContent().patterns;
 }
 
 export function loadRecipes(): Recipe[] {
-  if (recipesCache) return recipesCache;
-  const recipes: Recipe[] = [];
-  if (existsSync(RECIPES_DIR)) {
-    for (const file of readdirSync(RECIPES_DIR)) {
-      if (!file.endsWith(".md")) continue;
-      const parsed = matter(readFileSync(join(RECIPES_DIR, file), "utf8"));
-      const data = parsed.data as Record<string, unknown>;
-      recipes.push({
-        task: String(data.task ?? file.replace(/\.md$/, "")),
-        title: String(data.title ?? file.replace(/\.md$/, "")),
-        patterns: asStringArray(data.patterns),
-        tags: asStringArray(data.tags),
-        body: parsed.content.trim(),
-      });
-    }
-  }
-  recipes.sort((a, b) => a.task.localeCompare(b.task));
-  recipesCache = recipes;
-  return recipes;
-}
-
-export function patternSummary(p: Pattern): PatternMeta {
-  const { body, examples, ...meta } = p;
-  return meta;
+  return loadContent().recipes;
 }
 
 export function getPattern(id: string): Pattern | undefined {
@@ -155,58 +159,13 @@ export function getRecipe(task: string): Recipe | undefined {
   return loadRecipes().find((r) => r.task === task);
 }
 
-export interface SearchHit {
-  id: string;
-  title: string;
-  category: string;
-  when_to_use: string;
-  score: number;
-}
+let styleGuideCache: string | null | undefined;
 
-export function searchPatterns(query: string, limit = 8): SearchHit[] {
-  const terms = query.toLowerCase().split(/\s+/).filter(Boolean);
-  if (terms.length === 0) return [];
-  const hits: SearchHit[] = [];
-  for (const p of loadPatterns()) {
-    const haystacks: Array<[string, number]> = [
-      [p.id, 6],
-      [p.title.toLowerCase(), 5],
-      [p.tags.join(" "), 4],
-      [p.when_to_use.toLowerCase(), 3],
-      [p.category, 2],
-      [p.body.toLowerCase(), 1],
-    ];
-    let score = 0;
-    for (const term of terms) {
-      for (const [text, weight] of haystacks) {
-        if (text.includes(term)) score += weight;
-      }
-    }
-    if (score > 0) {
-      hits.push({
-        id: p.id,
-        title: p.title,
-        category: p.category,
-        when_to_use: p.when_to_use,
-        score,
-      });
-    }
+/** Raw text of patterns/STYLES.md, or null when the file is absent. */
+export function loadStyleGuide(): string | null {
+  if (styleGuideCache === undefined) {
+    const file = join(PATTERNS_DIR, "STYLES.md");
+    styleGuideCache = existsSync(file) ? readFileSync(file, "utf8") : null;
   }
-  return hits.sort((a, b) => b.score - a.score).slice(0, limit);
+  return styleGuideCache;
 }
-
-/** Returns dangling ids referenced by composes/related/recipe patterns. */
-export function findDanglingReferences(): Array<{ source: string; field: string; missing: string }> {
-  const ids = new Set(loadPatterns().map((p) => p.id));
-  const problems: Array<{ source: string; field: string; missing: string }> = [];
-  for (const p of loadPatterns()) {
-    for (const ref of p.composes) if (!ids.has(ref)) problems.push({ source: p.id, field: "composes", missing: ref });
-    for (const ref of p.related) if (!ids.has(ref)) problems.push({ source: p.id, field: "related", missing: ref });
-  }
-  for (const r of loadRecipes()) {
-    for (const ref of r.patterns) if (!ids.has(ref)) problems.push({ source: r.task, field: "recipe.patterns", missing: ref });
-  }
-  return problems;
-}
-
-export const paths = { PATTERNS_DIR, RECIPES_DIR };

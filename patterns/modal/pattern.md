@@ -5,7 +5,7 @@ category: feedback
 when_to_use: Capture focus for a short, self-contained task or confirmation that must block the page.
 tags: [modal, dialog, overlay, popup, confirm]
 composes: []
-related: [toast, crud, login]
+related: [toast, crud, login, confirm-dialog, drawer]
 states: [open, closed, confirming]
 a11y: [role=dialog, aria-modal, focus-trap, esc-close, restore-focus]
 stack: react-ts-tailwind

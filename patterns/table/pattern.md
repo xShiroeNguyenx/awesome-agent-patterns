@@ -5,7 +5,7 @@ category: data-display
 when_to_use: Display many structured records as rows/columns with sorting, selection and row actions.
 tags: [table, data, grid, sorting, selection, rows, columns]
 composes: []
-related: [pagination, filter, search, empty-state, error-state, loading]
+related: [pagination, filter, search, empty-state, error-state, loading, bulk-actions, badge, dropdown-menu]
 states: [loading, empty, error, populated]
 a11y: [semantic-table, scope-th, aria-sort, keyboard-nav, focus-visible]
 stack: react-ts-tailwind

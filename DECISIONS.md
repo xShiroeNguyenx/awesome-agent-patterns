@@ -92,3 +92,44 @@
   - ⚠️ **Giới hạn của các gate:** chúng đều là gate *cấu trúc* — typecheck (compile sạch), render gate chỉ chứng minh component **mount lần đầu không throw** (`renderToStaticMarkup` KHÔNG chạy `useEffect`/timer/event handler), vite build (bundle sạch), integrity (link không gãy), smoke (MCP roundtrip). **Hành vi tương tác KHÔNG được tự động kiểm tra**: toast auto-dismiss, modal ESC/restore-focus, search debounce, login submit, CRUD add/edit/delete — nên click thử trong demo để xác nhận.
   - Tôi đã đọc tay & xác nhận chất lượng: `table`, `crud`, `modal` (code khớp docs, a11y thật, interactivity hợp lý). 13 pattern còn lại do subagent viết theo cùng template, đã qua typecheck + render gate; nên liếc nhanh phần nhìn.
 - **`git init` + commit** nếu muốn (repo chưa init git).
+
+---
+
+# v1.0.0 — nâng cấp lớn (Phase 0→3 chạy một lượt)
+
+> Bạn đã chốt: phá tương thích + lên **v1.0.0**, và pattern mới có **đủ 5 variant**. Các mục dưới
+> là những gì tôi tự quyết thêm trong lúc làm. Mỗi mục: **quyết định** + *lý do* + (cách đổi).
+
+## Tool surface
+- **`get_pattern` chỉ trả 1 variant** (mặc định `standard`), thêm `variant` + `include`. *Lý do:* trả cả 5 tốn trung bình 47 KB/lần, lớn nhất 124 KB. (Đổi: sửa `renderPattern` trong `mcp-server/src/render.ts`.)
+- **Đổi tên `search_patterns` → `search`** và cho tìm cả recipe. *Lý do:* đã phá tương thích thì đặt tên đúng luôn. (Đổi: đổi tên trong `tools.ts`; có thể đăng ký thêm alias cũ.)
+- **`get_recipe.inline_patterns: boolean` → `inline: none|docs|full`.** *Lý do:* `docs` (chỉ hướng dẫn, không code) là chế độ agent cần nhất và trước đây không có.
+- **Tool lớn (`get_pattern`, `get_recipe`, `get_style`) chỉ trả text, KHÔNG có `structuredContent`.** *Lý do:* client nào chuyển cả `content` lẫn `structuredContent` cho model sẽ bị nhân đôi token. Tool nhỏ (list/search/plan) thì có cả hai.
+- **`plan_ui` chạy bằng luật cố định, không gọi LLM.** Recipe được chọn khi tên/tiêu đề/tag của nó phủ ≥ 60% từ khoá riêng của yêu cầu (`RECIPE_FIT`); nếu không thì ghép từ search, bỏ kết quả dưới 40% điểm cao nhất (`RELEVANCE_CUTOFF`). *Lý do:* thử 26 câu mô tả thật, hai ngưỡng này cho kết quả hợp lý nhất. (Đổi: hai hằng số đầu `planner.ts`.)
+- **Chỉ khớp từ khoá tiếng Anh.** Câu tiếng Việt trả `source: "none"`. *Lý do:* không muốn nhúng bảng dịch nửa vời; mô tả tool yêu cầu agent dịch trước. (Đổi: thêm từ tiếng Việt không dấu vào `SYNONYMS`.)
+- **Từ đồng nghĩa nằm tập trung ở `SYNONYMS` (`search.ts`)**, không phải frontmatter. *Lý do:* 8 agent viết pattern song song, không muốn thêm trường mới giữa chừng. Có test + integrity check chặn id không tồn tại.
+
+## Nội dung
+- **Thêm category `form`.** *Lý do:* form/combobox/date-picker/file-upload/stepper không hợp category cũ nào.
+- **22 pattern mới + 11 recipe do 8 subagent viết song song.** Variant của pattern mới gom class Tailwind vào một object ở đầu file (`const S = {...}`), phần logic giống hệt giữa 5 file; pattern cũ viết class inline. *Hệ quả:* sửa logic file standard thì phải sửa tay 4 file variant (script sinh không nằm trong repo).
+- **`composes` mang nghĩa khái niệm**, không phải import (ví dụ `confirm-dialog composes modal`): example vẫn không import chéo, đúng quy ước cũ.
+- **Vài chỗ lệch STYLES.md có chủ ý** (agent báo lại): popover/menu của glass dùng nền tối `bg-indigo-900/60` thay `bg-white/15` vì tràn ra ngoài gradient; neumorphism và neon dùng chút đỏ/fuchsia cho trạng thái lỗi và mục nguy hiểm.
+- **16 pattern cũ được thêm `related` trỏ sang pattern mới** (chỉ sửa đúng một dòng frontmatter mỗi file).
+
+## Server & hạ tầng
+- **HTTP transport là stateless**, `POST /mcp` + `GET /healthz`, mặc định bind `127.0.0.1` và kiểm Host header khi ở loopback. Không có auth. *Lý do:* nội dung công khai, chỉ đọc; stateless thì đặt sau load balancer/serverless nào cũng được. **Chưa deploy đi đâu cả** (cần tài khoản hosting của bạn).
+- **Frontmatter sai thì bỏ file + báo lỗi**, không tự gán giá trị mặc định nữa.
+- **Scripts và demo import thẳng module của server** (`loader`, `search`, `planner`) thay vì chép lại logic.
+- **Demo chuyển sang lazy-load từng example** (bundle chính ~1 MB → ~240 KB), thêm lọc, deep-link bằng hash, dark mode, trang Planner, layout mobile. Preview luôn nền trắng kể cả dark mode vì example thiết kế trên nền trắng.
+- **Thêm vitest** ở `mcp-server` và `demo`; `npm run verify` chạy mọi gate.
+- **Release workflow dừng nếu tag khác version** trong `mcp-server/package.json`.
+- **SDK `@modelcontextprotocol/sdk` nâng range lên ^1.29** (cần `registerTool` có `outputSchema`/`annotations`, `registerResource`, Streamable HTTP).
+
+## Kết quả verification (đã chạy thật, đều PASS)
+- `npm run verify`: build server · typecheck (190 example + server + test) · **114 unit test** (106 server + 8 demo) · render gate **190/190** · integrity (38 pattern, 17 recipe) · smoke MCP qua **stdio và HTTP** · build demo.
+
+## CHƯA kiểm / cần bạn làm tay
+- **CHƯA test GUI.** Không có trình duyệt trong phiên này: demo mới (lọc, deep-link, dark mode, Planner, menu mobile) và toàn bộ 110 component mới chỉ qua typecheck + mount lần đầu + bundle. Hành vi tương tác (bàn phím, focus, timer, popover có bị cắt không) và độ tương phản của glass/neumorphism **chưa ai nhìn**.
+- **Chưa thử với client MCP thật** (Claude Code/Cursor) cho v1; smoke test dùng client của SDK.
+- **Chưa publish, chưa deploy HTTP.** `smoke:published` chỉ chạy được sau khi publish 1.0.0.
+- Sau khi publish: listing mcprush ghi "5 tools" sẽ cần quét lại (giờ là 7).
