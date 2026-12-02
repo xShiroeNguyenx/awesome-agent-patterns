@@ -1,5 +1,7 @@
 # @shiroe_nguyen/awesome-agent-patterns-mcp
 
+[![mcprush](https://img.shields.io/endpoint?url=https%3A%2F%2Fmcprush.com%2Fbadge%2Fawesome-agent-patterns-mcp%2Fshields.json)](https://mcprush.com/to/awesome-agent-patterns-mcp?ref=badge)
+
 MCP server that exposes a **UI/UX pattern knowledge base** — 38 patterns × 5 style variants and
 17 task recipes — to AI coding agents. Instead of inventing UI from scratch, an agent asked for
 "a product list page" gets the proven pattern set, the states to handle and the accessibility
