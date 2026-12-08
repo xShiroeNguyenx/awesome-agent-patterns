@@ -34,6 +34,9 @@ jobs:
       - name: Content integrity (no dangling links)
         run: npm run check:integrity
 
+      - name: Bundled content matches sources (mcp-server/content)
+        run: npm run check:bundle
+
       - name: Generate index artifacts
         run: npm run build:index
 

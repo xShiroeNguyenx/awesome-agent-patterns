@@ -1,6 +1,6 @@
 {
   "name": "@shiroe_nguyen/awesome-agent-patterns-mcp",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "type": "module",
   "description": "MCP server exposing a UI/UX pattern knowledge base (38 patterns x 5 style variants + 17 recipes) to AI agents, over stdio or Streamable HTTP.",
   "license": "MIT",

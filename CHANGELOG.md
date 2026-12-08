@@ -3,6 +3,22 @@
 All notable changes to this project. Versions follow [semver](https://semver.org/); the version is
 the one in `mcp-server/package.json` (the published npm package).
 
+## 1.0.1
+
+### Fixed
+
+- **The server starts when a host builds only the `mcp-server` folder.** Managed MCP hosting
+  builds the package folder from a commit, and `patterns/` and `recipes/` are not there. The
+  bundled copy in `mcp-server/content/` was generated only at pack time, so the hosted server
+  found no patterns and exited with code 1. The copy is now committed, and `bundle-content` keeps
+  it when the sources are not beside it instead of deleting it first. The npm package is
+  unchanged apart from its version.
+
+### Added
+
+- **`npm run check:bundle`**, run by `verify` and CI, fails when `mcp-server/content/` differs from
+  `patterns/` + `recipes/`. Refresh the copy with `npm run bundle:content -w mcp-server`.
+
 ## 1.0.0
 
 A rework of the MCP server around what an agent actually spends: tokens and round-trips. The tool

@@ -1,6 +1,6 @@
 {
   "name": "awesome-agent-patterns",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "type": "module",
   "description": "UI/UX pattern knowledge base for AI agents, served over MCP.",
@@ -15,10 +15,11 @@
     "dev:demo": "npm run dev -w demo",
     "build:index": "tsx scripts/build-index.ts",
     "check:integrity": "tsx scripts/check-integrity.ts",
+    "check:bundle": "tsx scripts/check-bundle.ts",
     "check:render": "tsx scripts/render-check.ts",
     "check:types": "tsc -p tsconfig.patterns.json && npm run typecheck -w mcp-server",
     "test": "npm test -w mcp-server && npm test -w demo",
-    "verify": "npm run build && npm run check:types && npm test && npm run check:render && npm run check:integrity && npm run build:index && npm run smoke && npm run build:demo",
+    "verify": "npm run build && npm run check:types && npm test && npm run check:render && npm run check:integrity && npm run check:bundle && npm run build:index && npm run smoke && npm run build:demo",
     "smoke": "node scripts/smoke-mcp.mjs",
     "smoke:published": "node scripts/smoke-published.mjs",
     "start": "node mcp-server/dist/index.js"

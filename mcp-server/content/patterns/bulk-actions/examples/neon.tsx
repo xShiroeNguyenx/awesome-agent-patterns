@@ -1,0 +1,363 @@
+import { useEffect, useRef, useState } from "react";
+import type { KeyboardEvent } from "react";
+
+interface Member {
+  id: number;
+  name: string;
+  email: string;
+  status: "Active" | "Archived";
+}
+
+const NAMES = [
+  "Alex Doe",
+  "Sam Lee",
+  "Jo Park",
+  "Robin Roe",
+  "Casey Kim",
+  "Drew Fox",
+  "Jamie Ray",
+  "Morgan Poe",
+  "Riley Day",
+  "Taylor May",
+  "Quinn Ash",
+  "Avery Lane",
+];
+
+const INITIAL: Member[] = NAMES.map((name, i) => ({
+  id: i + 1,
+  name,
+  email: `${name.split(" ")[0].toLowerCase()}@example.com`,
+  status: "Active",
+}));
+
+const PAGE_SIZE = 4;
+
+const cls = {
+  wrap: "space-y-3 rounded-xl bg-slate-950 p-6",
+  panel: "overflow-hidden rounded-lg border border-cyan-500/50 bg-slate-900 text-slate-100 shadow-[0_0_18px_rgba(34,211,238,0.35)] focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400",
+  bar: "flex min-h-[3.5rem] flex-wrap items-center gap-2 border-b border-cyan-500/40 px-4 py-2",
+  barActive: "bg-cyan-400/10",
+  heading: "text-sm font-semibold text-cyan-200 drop-shadow-[0_0_6px_rgba(34,211,238,0.8)]",
+  headingCount: "font-normal text-slate-400",
+  selectedCount: "mr-2 text-sm font-semibold text-cyan-200 drop-shadow-[0_0_6px_rgba(34,211,238,0.8)]",
+  actionBtn: "rounded-md border border-cyan-400 bg-cyan-400/10 px-3 py-1.5 text-sm font-medium text-cyan-200 shadow-[0_0_12px_rgba(34,211,238,0.5)] transition hover:bg-cyan-400/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400",
+  dangerBtn: "rounded-md border border-fuchsia-400 bg-fuchsia-400/10 px-3 py-1.5 text-sm font-medium text-fuchsia-300 shadow-[0_0_12px_rgba(232,121,249,0.5)] transition hover:bg-fuchsia-400/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-fuchsia-400",
+  ghostBtn: "ml-auto rounded-md px-2 py-1.5 text-sm font-medium text-cyan-300 transition hover:text-cyan-200 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400",
+  banner: "border-b border-cyan-500/40 bg-slate-950/60 px-4 py-2 text-center text-sm text-slate-300",
+  bannerBtn: "ml-1 rounded font-semibold text-cyan-300 underline underline-offset-2 hover:text-cyan-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400",
+  thead: "border-b border-cyan-500/40 bg-slate-900 text-left text-cyan-300",
+  th: "px-4 py-3 font-medium",
+  tbody: "divide-y divide-cyan-500/20",
+  row: "hover:bg-cyan-400/5",
+  rowSelected: "bg-cyan-400/10 shadow-[inset_0_0_18px_rgba(34,211,238,0.25)]",
+  check: "h-4 w-4 rounded border-cyan-500/50 bg-slate-900 accent-cyan-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400",
+  name: "font-medium text-slate-100",
+  email: "text-slate-400",
+  badgeActive: "inline-flex rounded-md border border-cyan-400 px-2 py-0.5 text-xs font-medium text-cyan-200",
+  badgeArchived: "inline-flex rounded-md border border-slate-600 px-2 py-0.5 text-xs font-medium text-slate-400",
+  footer: "flex flex-wrap items-center gap-2 border-t border-cyan-500/40 px-4 py-2 text-sm text-slate-400",
+  message: "mr-auto min-h-[1.25rem] text-sm text-slate-200",
+  pageText: "tabular-nums",
+  pagerBtn: "rounded-md border border-cyan-500/40 bg-cyan-400/5 px-2.5 py-1 text-sm font-medium text-cyan-300 transition hover:bg-cyan-400/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 disabled:cursor-not-allowed disabled:opacity-50",
+  empty: "px-4 py-10 text-center",
+  emptyTitle: "font-medium text-cyan-200 drop-shadow-[0_0_6px_rgba(34,211,238,0.8)]",
+  emptyText: "mt-1 text-sm text-slate-400",
+  emptyBtn: "mt-4 rounded-md border border-cyan-400 bg-cyan-400/10 px-3 py-1.5 text-sm font-medium text-cyan-200 shadow-[0_0_12px_rgba(34,211,238,0.5)] transition hover:bg-cyan-400/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400",
+  overlay: "fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70",
+  dialog: "w-full max-w-md rounded-lg border border-fuchsia-400/60 bg-slate-900 p-6 text-slate-100 shadow-[0_0_18px_rgba(232,121,249,0.35)] outline-none focus-visible:ring-2 focus-visible:ring-fuchsia-400",
+  dialogTitle: "text-lg font-semibold text-fuchsia-300 drop-shadow-[0_0_6px_rgba(232,121,249,0.8)]",
+  dialogText: "mt-2 text-sm text-slate-300",
+  cancelBtn: "rounded-md border border-cyan-400 bg-cyan-400/10 px-3 py-1.5 text-sm font-medium text-cyan-200 shadow-[0_0_12px_rgba(34,211,238,0.5)] transition hover:bg-cyan-400/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400",
+  confirmBtn: "rounded-md border border-fuchsia-400 bg-fuchsia-400/10 px-3 py-1.5 text-sm font-medium text-fuchsia-300 shadow-[0_0_12px_rgba(232,121,249,0.5)] transition hover:bg-fuchsia-400/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-fuchsia-400",
+};
+
+function plural(count: number) {
+  return `${count} ${count === 1 ? "member" : "members"}`;
+}
+
+export default function BulkActionsNeon() {
+  const [members, setMembers] = useState<Member[]>(INITIAL);
+  const [selected, setSelected] = useState<Set<number>>(() => new Set([1, 2]));
+  const [page, setPage] = useState(0);
+  const [confirming, setConfirming] = useState(false);
+  const [message, setMessage] = useState("");
+  const headerCheckRef = useRef<HTMLInputElement>(null);
+  const regionRef = useRef<HTMLDivElement>(null);
+  const deleteRef = useRef<HTMLButtonElement>(null);
+
+  const pageCount = Math.max(1, Math.ceil(members.length / PAGE_SIZE));
+  const current = Math.min(page, pageCount - 1);
+  const rows = members.slice(current * PAGE_SIZE, current * PAGE_SIZE + PAGE_SIZE);
+  const selectedOnPage = rows.filter((row) => selected.has(row.id)).length;
+  const allOnPage = rows.length > 0 && selectedOnPage === rows.length;
+  const someOnPage = selectedOnPage > 0 && !allOnPage;
+  const allSelected = members.length > 0 && selected.size === members.length;
+
+  // `indeterminate` is a DOM property, not an HTML attribute: set it through a ref in an effect.
+  useEffect(() => {
+    if (headerCheckRef.current) headerCheckRef.current.indeterminate = someOnPage;
+  }, [someOnPage]);
+
+  function toggleOne(id: number) {
+    setMessage("");
+    setSelected((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
+
+  function togglePage() {
+    setMessage("");
+    setSelected((prev) => {
+      const next = new Set(prev);
+      for (const row of rows) {
+        if (allOnPage) next.delete(row.id);
+        else next.add(row.id);
+      }
+      return next;
+    });
+  }
+
+  // With server-side paging you would send an "all matching this filter" flag, not a list of ids.
+  function selectEverything() {
+    setSelected(new Set(members.map((member) => member.id)));
+  }
+
+  // The toolbar unmounts when the selection empties, so park focus on the always-mounted region.
+  function finish(nextMessage: string) {
+    setSelected(new Set());
+    setMessage(nextMessage);
+    regionRef.current?.focus();
+  }
+
+  function archiveSelected() {
+    const count = selected.size;
+    setMembers((prev) =>
+      prev.map((member) => (selected.has(member.id) ? { ...member, status: "Archived" } : member)),
+    );
+    finish(`${plural(count)} archived.`);
+  }
+
+  function deleteSelected() {
+    const count = selected.size;
+    setMembers((prev) => prev.filter((member) => !selected.has(member.id)));
+    setConfirming(false);
+    setPage(0);
+    finish(`${plural(count)} deleted.`);
+  }
+
+  function cancelDelete() {
+    setConfirming(false);
+    deleteRef.current?.focus();
+  }
+
+  function restore() {
+    setMembers(INITIAL);
+    setPage(0);
+    finish("Sample data restored.");
+  }
+
+  return (
+    <div className={cls.wrap}>
+      <div ref={regionRef} role="region" aria-label="Team members" tabIndex={-1} className={cls.panel}>
+        <div className={`${cls.bar} ${selected.size > 0 ? cls.barActive : ""}`}>
+          {selected.size === 0 ? (
+            <h2 className={cls.heading}>
+              Team members <span className={cls.headingCount}>({members.length})</span>
+            </h2>
+          ) : (
+            <div role="group" aria-label="Bulk actions" className="flex flex-1 flex-wrap items-center gap-2">
+              <span className={cls.selectedCount}>{selected.size} selected</span>
+              <button type="button" onClick={archiveSelected} className={cls.actionBtn}>
+                Archive
+              </button>
+              <button ref={deleteRef} type="button" onClick={() => setConfirming(true)} className={cls.dangerBtn}>
+                Delete
+              </button>
+              <button type="button" onClick={() => finish("Selection cleared.")} className={cls.ghostBtn}>
+                Clear selection
+              </button>
+            </div>
+          )}
+        </div>
+
+        {allOnPage && members.length > rows.length && (
+          <div className={cls.banner}>
+            {allSelected
+              ? `All ${plural(members.length)} are selected.`
+              : `All ${rows.length} on this page are selected.`}
+            {/* One button for both branches so focus survives the label change. */}
+            <button
+              type="button"
+              onClick={allSelected ? () => finish("Selection cleared.") : selectEverything}
+              className={cls.bannerBtn}
+            >
+              {allSelected ? "Clear selection" : `Select all ${plural(members.length)}`}
+            </button>
+          </div>
+        )}
+
+        {members.length === 0 ? (
+          <div className={cls.empty}>
+            <p className={cls.emptyTitle}>No members left</p>
+            <p className={cls.emptyText}>Everything was deleted in this demo.</p>
+            <button type="button" onClick={restore} className={cls.emptyBtn}>
+              Restore sample data
+            </button>
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full border-collapse text-sm">
+              <caption className="sr-only">
+                Team members, page {current + 1} of {pageCount}
+              </caption>
+              <thead className={cls.thead}>
+                <tr>
+                  <th scope="col" className="w-10 px-4 py-3">
+                    <input
+                      ref={headerCheckRef}
+                      type="checkbox"
+                      checked={allOnPage}
+                      onChange={togglePage}
+                      aria-label="Select all members on this page"
+                      className={cls.check}
+                    />
+                  </th>
+                  <th scope="col" className={cls.th}>
+                    Member
+                  </th>
+                  <th scope="col" className={cls.th}>
+                    Status
+                  </th>
+                </tr>
+              </thead>
+              <tbody className={cls.tbody}>
+                {rows.map((member) => (
+                  <tr key={member.id} className={selected.has(member.id) ? cls.rowSelected : cls.row}>
+                    <td className="px-4 py-3">
+                      <input
+                        type="checkbox"
+                        checked={selected.has(member.id)}
+                        onChange={() => toggleOne(member.id)}
+                        aria-label={`Select ${member.name}`}
+                        className={cls.check}
+                      />
+                    </td>
+                    <td className="px-4 py-3">
+                      <div className={cls.name}>{member.name}</div>
+                      <div className={cls.email}>{member.email}</div>
+                    </td>
+                    <td className="px-4 py-3">
+                      <span className={member.status === "Active" ? cls.badgeActive : cls.badgeArchived}>
+                        {member.status}
+                      </span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+
+        <div className={cls.footer}>
+          <p role="status" className={cls.message}>
+            {message}
+          </p>
+          <span className={cls.pageText}>
+            Page {current + 1} of {pageCount}
+          </span>
+          <button
+            type="button"
+            onClick={() => setPage(current - 1)}
+            disabled={current === 0}
+            className={cls.pagerBtn}
+          >
+            Previous
+          </button>
+          <button
+            type="button"
+            onClick={() => setPage(current + 1)}
+            disabled={current >= pageCount - 1}
+            className={cls.pagerBtn}
+          >
+            Next
+          </button>
+        </div>
+      </div>
+
+      <p role="status" aria-live="polite" className="sr-only">
+        {selected.size > 0 ? `${selected.size} of ${members.length} selected` : ""}
+      </p>
+
+      {confirming && <ConfirmDelete count={selected.size} onCancel={cancelDelete} onConfirm={deleteSelected} />}
+    </div>
+  );
+}
+
+function ConfirmDelete({
+  count,
+  onCancel,
+  onConfirm,
+}: {
+  count: number;
+  onCancel: () => void;
+  onConfirm: () => void;
+}) {
+  const cancelRef = useRef<HTMLButtonElement>(null);
+  const confirmRef = useRef<HTMLButtonElement>(null);
+
+  // Start on the safe choice so Enter can't delete by accident.
+  useEffect(() => {
+    cancelRef.current?.focus();
+  }, []);
+
+  function onKeyDown(e: KeyboardEvent<HTMLDivElement>) {
+    if (e.key === "Escape") {
+      onCancel();
+      return;
+    }
+    if (e.key !== "Tab") return;
+    // Two-button focus trap.
+    const active = document.activeElement;
+    if (e.shiftKey && active !== confirmRef.current) {
+      e.preventDefault();
+      confirmRef.current?.focus();
+    } else if (!e.shiftKey && active !== cancelRef.current) {
+      e.preventDefault();
+      cancelRef.current?.focus();
+    }
+  }
+
+  return (
+    <div className={cls.overlay} onClick={onCancel}>
+      <div
+        role="alertdialog"
+        aria-modal="true"
+        aria-labelledby="bulk-delete-title"
+        aria-describedby="bulk-delete-text"
+        tabIndex={-1}
+        onClick={(e) => e.stopPropagation()}
+        onKeyDown={onKeyDown}
+        className={cls.dialog}
+      >
+        <h2 id="bulk-delete-title" className={cls.dialogTitle}>
+          Delete {plural(count)}?
+        </h2>
+        <p id="bulk-delete-text" className={cls.dialogText}>
+          This permanently removes {count === 1 ? "this member" : `all ${count} selected members`}, including any on
+          other pages. This action can&apos;t be undone.
+        </p>
+        <div className="mt-6 flex justify-end gap-2">
+          <button ref={cancelRef} type="button" onClick={onCancel} className={cls.cancelBtn}>
+            Cancel
+          </button>
+          <button ref={confirmRef} type="button" onClick={onConfirm} className={cls.confirmBtn}>
+            Delete {plural(count)}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
